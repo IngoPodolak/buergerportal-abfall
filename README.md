@@ -19,6 +19,11 @@ Bei Tonnen mit Chip steht der Leerungsstand im Titel, z. B. `Restmüll 3/12`
 (3 Leerungen von 12 inklusiven). Termine ohne Zählung (z. B. Papier, LVP) heißen einfach `Papier`, `LVP`.
 Damit passt er direkt zur TrashCard (`use_summary: true`).
 
+## Abfallarten umbenennen
+*Einstellungen → Geräte & Dienste → Bürgerportal Abfall → Konfigurieren*: Für jede Abfallart lässt sich
+ein eigener Anzeigename vergeben (z. B. `Biomüll` → `Bio`, `LVP` → `Verpackung`). Er gilt für den
+Kalender, die Geräte und die Sensoren.
+
 ## Installation
 1. Diesen Ordner als GitHub-Repo anlegen und in Home Assistant als benutzerdefiniertes Repository hinzufügen,
    **oder** den Ordner `custom_components/buergerportal_abfall` nach `/config/custom_components/` kopieren.

@@ -10,3 +10,5 @@ CONF_PORTAL_URL = "portal_url"
 DEFAULT_PORTAL_URL = "https://grossgeraulandkreis.buergerportal.digital"
 
 UPDATE_INTERVAL = timedelta(hours=6)
+
+CONF_NAMES = "names"

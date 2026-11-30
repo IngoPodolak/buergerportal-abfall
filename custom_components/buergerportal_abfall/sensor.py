@@ -116,9 +116,9 @@ class BuergerportalSensor(CoordinatorEntity[BuergerportalCoordinator], SensorEnt
         c = self.container
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{entry_id}_{container_id}")},
-            name=c.name if c else f"Tonne {container_id}",
+            name=coordinator.display_name(c.waste_type, c.name) if c else f"Tonne {container_id}",
             manufacturer="Abfallwirtschaft (Bürgerportal)",
-            model=c.tariff_name if c else None,
+            model=(c.tariff_name or c.name) if c else None,
             serial_number=c.chip_number if c else None,
             suggested_area=None,
         )

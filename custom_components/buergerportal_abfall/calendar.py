@@ -35,7 +35,7 @@ class BuergerportalCalendar(CoordinatorEntity[BuergerportalCoordinator], Calenda
         self._attr_unique_id = f"{coordinator.config_entry.entry_id}_calendar"
 
     def _summary(self, ev: PickupEvent) -> str:
-        name = ev.waste_type or ev.tariff_name or "Abfuhr"
+        name = self.coordinator.display_name(ev.waste_type, ev.tariff_name)
         container = self.coordinator.data.container_for(ev)
         if container is None:
             return name

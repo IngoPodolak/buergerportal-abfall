@@ -10,7 +10,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import BuergerportalAuthError, BuergerportalClient, BuergerportalError, PortalData
-from .const import DOMAIN, UPDATE_INTERVAL
+from .const import CONF_NAMES, DOMAIN, UPDATE_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,3 +37,18 @@ class BuergerportalCoordinator(DataUpdateCoordinator[PortalData]):
             raise ConfigEntryAuthFailed(str(err)) from err
         except BuergerportalError as err:
             raise UpdateFailed(str(err)) from err
+
+    def display_name(self, waste_type: str | None, fallback: str | None = None) -> str:
+        """Anzeigename einer Abfallart (in den Optionen umbenennbar)."""
+        names: dict[str, str] = self.config_entry.options.get(CONF_NAMES, {})
+        if waste_type and names.get(waste_type):
+            return names[waste_type]
+        return waste_type or fallback or "Abfuhr"
+
+    def waste_types(self) -> list[str]:
+        """Alle bekannten Abfallarten (aus Terminen und Tonnen)."""
+        if not self.data:
+            return []
+        types = {e.waste_type for e in self.data.pickups if e.waste_type}
+        types |= {c.waste_type for c in self.data.containers.values() if c.waste_type}
+        return sorted(types)

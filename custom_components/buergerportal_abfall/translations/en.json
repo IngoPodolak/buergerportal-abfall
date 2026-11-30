@@ -50,5 +50,16 @@
         "name": "Collection schedule"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Rename waste types",
+        "description": "Display name per waste type for calendar, devices and sensors. Leave empty to use the portal name."
+      }
+    },
+    "abort": {
+      "no_waste_types": "No waste types loaded yet – please try again later."
+    }
   }
 }

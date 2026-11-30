@@ -50,5 +50,16 @@
         "name": "Abfuhrkalender"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Abfallarten umbenennen",
+        "description": "Anzeigename je Abfallart für Kalender, Geräte und Sensoren. Feld leer lassen = Originalname aus dem Portal."
+      }
+    },
+    "abort": {
+      "no_waste_types": "Noch keine Abfallarten geladen – bitte später erneut versuchen."
+    }
   }
 }
