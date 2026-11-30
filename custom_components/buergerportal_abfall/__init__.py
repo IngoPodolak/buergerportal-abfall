@@ -50,7 +50,7 @@ def _yaml_key(url: str, number: str) -> str:
 
 
 CARD_URL = "/buergerportal_abfall/buergerportal-abfall-card.js"
-CARD_VERSION = "0.6.0"
+CARD_VERSION = "0.6.1"
 
 
 async def _async_register_card(hass: HomeAssistant) -> None:
