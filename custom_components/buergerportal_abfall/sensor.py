@@ -16,6 +16,8 @@ from homeassistant.components.sensor import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.util import slugify
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
@@ -82,20 +84,25 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     known: set[int] = set()
+    known_types: set[str] = set()
 
     @callback
     def _add_new() -> None:
+        entities: list[SensorEntity] = []
         new = [gid for gid in coordinator.data.containers if gid not in known]
-        if not new:
-            return
         known.update(new)
         containers = coordinator.data.containers
-        async_add_entities(
+        entities.extend(
             BuergerportalSensor(coordinator, gid, desc)
             for gid in new
             for desc in SENSORS
             if not desc.counted_only or containers[gid].is_counted
         )
+        new_types = [t for t in coordinator.waste_types() if t not in known_types]
+        known_types.update(new_types)
+        entities.extend(NextPickupSensor(coordinator, t) for t in new_types)
+        if entities:
+            async_add_entities(entities)
 
     _add_new()
     entry.async_on_unload(coordinator.async_add_listener(_add_new))
@@ -166,3 +173,97 @@ class BuergerportalSensor(CoordinatorEntity[BuergerportalCoordinator], SensorEnt
                 "tarif_bis": dt_util.as_local(c.tariff_to).date().isoformat() if c.tariff_to else None,
             }
         return None
+
+
+def _when_text(days: int) -> str:
+    if days == 0:
+        return "Heute"
+    if days == 1:
+        return "Morgen"
+    return f"in {days} Tagen"
+
+
+class NextPickupSensor(CoordinatorEntity[BuergerportalCoordinator], SensorEntity):
+    """Nächste Abholung je Abfallart, z. B. „Restmüll 10/13 in 11 Tagen“ oder „Verpackung Heute“."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "next_pickup"
+    _attr_icon = "mdi:calendar-clock"
+
+    def __init__(self, coordinator: BuergerportalCoordinator, waste_type: str) -> None:
+        super().__init__(coordinator)
+        self._waste_type = waste_type
+        entry_id = coordinator.config_entry.entry_id
+        self._attr_unique_id = f"{entry_id}_next_{slugify(waste_type)}"
+        container = self._container
+        if container is not None:
+            # an das Gerät der Tonne hängen
+            self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, f"{entry_id}_{container.container_id}")})
+        else:
+            # Abfallart ohne Tonne im Portal (z. B. Verpackung) bekommt ein eigenes Gerät
+            self._attr_device_info = DeviceInfo(
+                identifiers={(DOMAIN, f"{entry_id}_type_{slugify(waste_type)}")},
+                name=coordinator.display_name(waste_type),
+                manufacturer="Abfallwirtschaft (Bürgerportal)",
+                model="Abholung ohne Leerungszählung",
+            )
+
+    @property
+    def _container(self) -> Container | None:
+        data = self.coordinator.data
+        if not data:
+            return None
+        matches = [c for c in data.containers.values() if c.waste_type == self._waste_type]
+        return matches[0] if matches else None
+
+    def _upcoming(self) -> list:
+        today = dt_util.now().date()
+        data = self.coordinator.data
+        if not data:
+            return []
+        return [e for e in data.pickups if e.waste_type == self._waste_type and e.day >= today]
+
+    @property
+    def native_value(self) -> str | None:
+        upcoming = self._upcoming()
+        name = self.coordinator.display_name(self._waste_type)
+        container = self._container
+        counter = ""
+        if container is not None and container.is_counted:
+            now = dt_util.now()
+            counter = f" {container.count_this_year(now)}/{container.inclusive_this_year(now)}"
+        if not upcoming:
+            return f"{name}{counter} – kein Termin"
+        days = (upcoming[0].day - dt_util.now().date()).days
+        return f"{name}{counter} {_when_text(days)}"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        upcoming = self._upcoming()
+        today = dt_util.now().date()
+        attrs: dict[str, Any] = {
+            "abfallart": self._waste_type,
+            "anzeigename": self.coordinator.display_name(self._waste_type),
+            "termine": [e.day.isoformat() for e in upcoming[:10]],
+        }
+        if upcoming:
+            attrs["datum"] = upcoming[0].day.isoformat()
+            attrs["tage"] = (upcoming[0].day - today).days
+        container = self._container
+        if container is not None and container.is_counted:
+            now = dt_util.now()
+            attrs["leerungen"] = container.count_this_year(now)
+            attrs["inklusive"] = container.inclusive_this_year(now)
+            attrs["verbleibend_kostenlos"] = container.remaining_free(now)
+        return attrs
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # um Mitternacht „Heute/Morgen/in X Tagen“ neu berechnen
+        self.async_on_remove(
+            async_track_time_change(self.hass, self._midnight, hour=0, minute=0, second=5)
+        )
+
+    @callback
+    def _midnight(self, _now: datetime) -> None:
+        self.async_write_ha_state()

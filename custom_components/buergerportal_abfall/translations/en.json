@@ -43,6 +43,9 @@
       },
       "last_emptying": {
         "name": "Last emptying"
+      },
+      "next_pickup": {
+        "name": "Next pickup"
       }
     },
     "calendar": {
