@@ -19,6 +19,16 @@ Bei Tonnen mit Chip steht der Leerungsstand im Titel, z. B. `Restmüll 3/12`
 (3 Leerungen von 12 inklusiven). Termine ohne Zählung (z. B. Papier, LVP) heißen einfach `Papier`, `LVP`.
 Damit passt er direkt zur TrashCard (`use_summary: true`).
 
+## Dashboard-Karte
+Die Integration bringt eine eigene Karte im Bubble-Card-Stil mit (wird automatisch geladen):
+```yaml
+type: custom:buergerportal-abfall-card
+title: Abfall
+tap_action: "#Kalender"   # optional, sonst Details des Sensors
+```
+Sie zeigt je Abfallart Restzeit, Datum und – bei gezählten Tonnen – einen Balken mit den
+Leerungen. Ohne `entities` werden alle Sensoren „Nächste Abholung“ automatisch verwendet.
+
 ## Abfallarten umbenennen
 *Einstellungen → Geräte & Dienste → Bürgerportal Abfall → Konfigurieren*: Für jede Abfallart lässt sich
 ein eigener Anzeigename vergeben (z. B. `Biomüll` → `Bio`, `LVP` → `Verpackung`). Er gilt für den

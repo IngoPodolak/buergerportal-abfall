@@ -12,6 +12,10 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
+from pathlib import Path
+
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 
 from .api import BuergerportalClient
 from .const import CONF_OBJECT_NUMBER, CONF_PORTAL_URL, DEFAULT_PORTAL_URL, DOMAIN
@@ -45,9 +49,22 @@ def _yaml_key(url: str, number: str) -> str:
     return f"{url.rstrip('/')}|{number.strip()}"
 
 
+CARD_URL = "/buergerportal_abfall/buergerportal-abfall-card.js"
+CARD_VERSION = "0.5.0"
+
+
+async def _async_register_card(hass: HomeAssistant) -> None:
+    """Dashboard-Karte (custom:buergerportal-abfall-card) mit ausliefern."""
+    path = Path(__file__).parent / "www" / "buergerportal-abfall-card.js"
+    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(path), False)])
+    add_extra_js_url(hass, f"{CARD_URL}?v={CARD_VERSION}")
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """YAML-Konfiguration einlesen; das Passwort bleibt nur im Speicher."""
     hass.data.setdefault(DOMAIN, {})
+    if hass.http is not None:
+        await _async_register_card(hass)
     for item in config.get(DOMAIN, []):
         url = item[CONF_PORTAL_URL].rstrip("/")
         number = item[CONF_OBJECT_NUMBER].strip()

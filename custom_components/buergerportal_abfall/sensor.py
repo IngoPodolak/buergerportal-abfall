@@ -265,7 +265,7 @@ class NextPickupSensor(CoordinatorEntity[BuergerportalCoordinator], SensorEntity
         long_when = _when_text(attrs["tage"]) if "tage" in attrs else "kein Termin"
         attrs["restzeit"] = long_when
         if "leerungen" in attrs:
-            attrs["untertitel"] = f"{long_when} · {attrs['leerungen']}/{attrs['inklusive']} Leerungen"
+            attrs["untertitel"] = f"{long_when} · {attrs['leerungen']}/{attrs['inklusive']}"
         else:
             attrs["untertitel"] = long_when
         return attrs

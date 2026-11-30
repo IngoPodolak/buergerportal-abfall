@@ -1,12 +1,18 @@
 {
   "domain": "buergerportal_abfall",
   "name": "Bürgerportal Abfall (Leerungen)",
-  "codeowners": ["@IngoPodolak"],
+  "codeowners": [
+    "@IngoPodolak"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/IngoPodolak/buergerportal-abfall",
   "issue_tracker": "https://github.com/IngoPodolak/buergerportal-abfall/issues",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "requirements": [],
-  "version": "0.4.2"
+  "version": "0.5.0",
+  "dependencies": [
+    "http",
+    "frontend"
+  ]
 }
