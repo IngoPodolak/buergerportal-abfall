@@ -12,7 +12,7 @@
  *   tap_action: "#Kalender"   # Pfad/Pop-up; sonst Details des Sensors
  *   animation: true           # dezente Animationen (Standard: an)
  */
-const CARD_VERSION = "0.6.1";
+const CARD_VERSION = "0.6.2";
 const CARD_TAG = "buergerportal-abfall-card";
 
 const TYPE_STYLES = [
@@ -118,14 +118,16 @@ class BuergerportalAbfallCard extends HTMLElement {
             <div class="row">
               <div class="ic a-${i.anim}"><ha-icon icon="${i.icon}"></ha-icon></div>
               <div class="name">${i.name}</div>
-              ${counted ? `<div class="cnt">${a.leerungen}<span>/${a.inklusive}</span></div>` : ""}
             </div>
             ${
               cls
                 ? `<div class="when"><span class="badge">${a.tage === 0 ? "HEUTE" : "MORGEN"}</span></div>`
                 : `<div class="when">${this._when(a.tage)}</div>`
             }
-            <div class="date">${this._fmtDate(a.datum)}</div>
+            <div class="foot">
+              <div class="date">${this._fmtDate(a.datum)}</div>
+              ${counted ? `<div class="cnt">${a.leerungen}<span>/${a.inklusive}</span></div>` : ""}
+            </div>
             ${
               counted
                 ? `<div class="track"><div class="fill" style="width:${pct}%"></div></div>`
@@ -188,10 +190,11 @@ class BuergerportalAbfallCard extends HTMLElement {
           font-weight: 600; font-size: 14px;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .cnt { font-size: 14px; font-weight: 600; white-space: nowrap; }
+        .foot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 1px 0 0 37px; }
+        .cnt { font-size: 13px; font-weight: 600; white-space: nowrap; }
         .cnt span { font-size: 11px; font-weight: 400; opacity: .55; }
         .when { font-size: 13px; line-height: 17px; margin: 5px 0 0 37px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .date { font-size: 12px; line-height: 15px; margin: 1px 0 0 37px; opacity: .5; white-space: nowrap; }
+        .date { font-size: 12px; line-height: 15px; opacity: .5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .track {
           position: absolute; left: 16px; right: 16px; bottom: 7px;
           height: 3px; border-radius: 2px;
@@ -212,8 +215,10 @@ class BuergerportalAbfallCard extends HTMLElement {
         .area.today .track, .area.tomorrow .track { background: rgba(255,255,255,0.25); }
         .area.today .fill, .area.tomorrow .fill { background: #fff; opacity: 1; }
 
+        .area.today .when, .area.tomorrow .when { overflow: visible; padding: 3px 0 2px 2px; margin-top: 2px; }
         .badge {
           display: inline-block;
+          transform-origin: left center;
           font-size: 11px; font-weight: 800; letter-spacing: .08em; line-height: 1;
           padding: 4px 10px; border-radius: 999px;
         }
@@ -255,7 +260,7 @@ class BuergerportalAbfallCard extends HTMLElement {
         }
         @keyframes badge {
           0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,0.7); }
-          50% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(255,255,255,0); }
+          50% { transform: scale(1.07); box-shadow: 0 0 0 5px rgba(255,255,255,0); }
         }
         @keyframes soft { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
         @media (prefers-reduced-motion: reduce) {
