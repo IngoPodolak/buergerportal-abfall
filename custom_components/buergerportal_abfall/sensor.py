@@ -175,12 +175,12 @@ class BuergerportalSensor(CoordinatorEntity[BuergerportalCoordinator], SensorEnt
         return None
 
 
-def _when_text(days: int) -> str:
+def _when_text(days: int, short: bool = False) -> str:
     if days == 0:
         return "Heute"
     if days == 1:
         return "Morgen"
-    return f"in {days} Tagen"
+    return f"in {days} Tg." if short else f"in {days} Tagen"
 
 
 class NextPickupSensor(CoordinatorEntity[BuergerportalCoordinator], SensorEntity):
@@ -246,15 +246,21 @@ class NextPickupSensor(CoordinatorEntity[BuergerportalCoordinator], SensorEntity
             "anzeigename": self.coordinator.display_name(self._waste_type),
             "termine": [e.day.isoformat() for e in upcoming[:10]],
         }
+        short_when = "kein Termin"
         if upcoming:
             attrs["datum"] = upcoming[0].day.isoformat()
             attrs["tage"] = (upcoming[0].day - today).days
+            short_when = _when_text(attrs["tage"], short=True)
         container = self._container
+        short = short_when
         if container is not None and container.is_counted:
             now = dt_util.now()
             attrs["leerungen"] = container.count_this_year(now)
             attrs["inklusive"] = container.inclusive_this_year(now)
             attrs["verbleibend_kostenlos"] = container.remaining_free(now)
+            short = f"{attrs['leerungen']}/{attrs['inklusive']} · {short_when}"
+        # kompakter Text für kleine Dashboard-Kacheln, z. B. „10/13 · in 11 Tg.“
+        attrs["kurztext"] = short
         return attrs
 
     async def async_added_to_hass(self) -> None:
