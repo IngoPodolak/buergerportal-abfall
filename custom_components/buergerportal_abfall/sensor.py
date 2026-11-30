@@ -261,6 +261,13 @@ class NextPickupSensor(CoordinatorEntity[BuergerportalCoordinator], SensorEntity
             short = f"{attrs['leerungen']}/{attrs['inklusive']} · {short_when}"
         # kompakter Text für kleine Dashboard-Kacheln, z. B. „10/13 · in 11 Tg.“
         attrs["kurztext"] = short
+        # Untertitel für Kacheln: „in 11 Tagen · 10/13 Leerungen“ bzw. „in 4 Tagen“
+        long_when = _when_text(attrs["tage"]) if "tage" in attrs else "kein Termin"
+        attrs["restzeit"] = long_when
+        if "leerungen" in attrs:
+            attrs["untertitel"] = f"{long_when} · {attrs['leerungen']}/{attrs['inklusive']} Leerungen"
+        else:
+            attrs["untertitel"] = long_when
         return attrs
 
     async def async_added_to_hass(self) -> None:
