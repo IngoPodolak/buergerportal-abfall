@@ -12,15 +12,15 @@
  *   tap_action: "#Kalender"   # Pfad/Pop-up; sonst Details des Sensors
  *   animation: true           # dezente Animationen (Standard: an)
  */
-const CARD_VERSION = "0.6.0";
+const CARD_VERSION = "0.6.1";
 const CARD_TAG = "buergerportal-abfall-card";
 
 const TYPE_STYLES = [
-  { match: ["rest"], color: "#8e959c", icon: "mdi:delete", order: 1 },
-  { match: ["papier", "pappe"], color: "#3d8bfd", icon: "mdi:newspaper-variant", order: 2 },
-  { match: ["lvp", "verpack", "gelb", "wertstoff"], color: "#f5b700", icon: "mdi:recycle", order: 3 },
-  { match: ["bio"], color: "#a1693d", icon: "mdi:flower", order: 4 },
-  { match: ["schadstoff"], color: "#e53935", icon: "mdi:biohazard", order: 5 },
+  { match: ["rest"], color: "#8e959c", icon: "mdi:delete", order: 1, anim: "shake" },
+  { match: ["papier", "pappe"], color: "#3d8bfd", icon: "mdi:newspaper-variant", order: 2, anim: "bob" },
+  { match: ["lvp", "verpack", "gelb", "wertstoff"], color: "#f5b700", icon: "mdi:recycle", order: 3, anim: "spin" },
+  { match: ["bio"], color: "#a1693d", icon: "mdi:flower", order: 4, anim: "sway" },
+  { match: ["schadstoff"], color: "#e53935", icon: "mdi:biohazard", order: 5, anim: "pulse" },
 ];
 
 function styleFor(text) {
@@ -28,7 +28,7 @@ function styleFor(text) {
   for (const s of TYPE_STYLES) {
     if (s.match.some((m) => t.includes(m))) return s;
   }
-  return { color: "#78909c", icon: "mdi:trash-can-outline", order: 9 };
+  return { color: "#78909c", icon: "mdi:trash-can-outline", order: 9, anim: "bob" };
 }
 
 class BuergerportalAbfallCard extends HTMLElement {
@@ -87,6 +87,7 @@ class BuergerportalAbfallCard extends HTMLElement {
           icon: e.icon || base.icon,
           color: e.color || base.color,
           order: e.order !== undefined ? e.order : base.order,
+          anim: e.animation || base.anim,
         };
       })
       .sort((x, y) => x.order - y.order);
@@ -113,13 +114,17 @@ class BuergerportalAbfallCard extends HTMLElement {
         const pct = counted && a.inklusive > 0 ? Math.min(100, Math.round((a.leerungen / a.inklusive) * 100)) : 0;
         const cls = a.tage === 0 ? "today" : a.tage === 1 ? "tomorrow" : "";
         return `
-          <div class="area ${cls}" style="--c:${i.color};--d:${idx * 2}s" data-idx="${idx}">
+          <div class="area ${cls}" style="--c:${i.color};--d:${idx * 0.7}s" data-idx="${idx}">
             <div class="row">
-              <div class="ic"><ha-icon icon="${i.icon}"></ha-icon></div>
+              <div class="ic a-${i.anim}"><ha-icon icon="${i.icon}"></ha-icon></div>
               <div class="name">${i.name}</div>
               ${counted ? `<div class="cnt">${a.leerungen}<span>/${a.inklusive}</span></div>` : ""}
             </div>
-            <div class="when">${this._when(a.tage)}</div>
+            ${
+              cls
+                ? `<div class="when"><span class="badge">${a.tage === 0 ? "HEUTE" : "MORGEN"}</span></div>`
+                : `<div class="when">${this._when(a.tage)}</div>`
+            }
             <div class="date">${this._fmtDate(a.datum)}</div>
             ${
               counted
@@ -196,48 +201,65 @@ class BuergerportalAbfallCard extends HTMLElement {
         .track.none { background: transparent; }
         .fill { height: 100%; border-radius: 2px; background: var(--c); opacity: .85; }
 
-        /* Morgen: Farbe als dezenter Schimmer */
-        .area.tomorrow { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 18%, transparent), transparent 75%); }
-        .area.tomorrow .when { color: var(--c); font-weight: 600; opacity: 1; }
-
-        /* Heute: kräftig in Tonnenfarbe */
+        /* Heute: voll in Tonnenfarbe */
         .area.today { background: var(--c); }
-        .area.today .ic { background: rgba(255,255,255,0.95); }
-        .area.today .ic ha-icon { color: var(--c); }
-        .area.today .when { font-weight: 700; font-size: 14px; opacity: 1; }
-        .area.today .date { opacity: .85; }
-        .area.today .cnt span { opacity: .8; }
-        .area.today .track { background: rgba(255,255,255,0.25); }
-        .area.today .fill { background: #fff; opacity: 1; }
+        /* Morgen: ebenfalls eingefärbt, etwas gedeckter */
+        .area.tomorrow { background: color-mix(in srgb, var(--c) 55%, rgba(30,32,36,0.9)); }
+        .area.today .ic, .area.tomorrow .ic { background: rgba(255,255,255,0.95); }
+        .area.today .ic ha-icon, .area.tomorrow .ic ha-icon { color: var(--c); }
+        .area.today .date, .area.tomorrow .date { opacity: .85; }
+        .area.today .cnt span, .area.tomorrow .cnt span { opacity: .8; }
+        .area.today .track, .area.tomorrow .track { background: rgba(255,255,255,0.25); }
+        .area.today .fill, .area.tomorrow .fill { background: #fff; opacity: 1; }
 
-        /* Animationen */
-        .area::before {
-          content: ""; position: absolute; inset: 0; pointer-events: none;
-          background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,0.07) 50%, transparent 60%);
-          transform: translateX(-130%);
+        .badge {
+          display: inline-block;
+          font-size: 11px; font-weight: 800; letter-spacing: .08em; line-height: 1;
+          padding: 4px 10px; border-radius: 999px;
         }
-        .anim .area::before { animation: sheen 10s ease-in-out var(--d) infinite; }
-        .anim .area.today::before {
-          background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.35) 50%, transparent 65%);
-          animation: sheen 3.2s ease-in-out infinite;
-        }
-        .anim .area.today .ic { animation: wiggle 3.2s ease-in-out infinite; }
-        .anim .area.today .when { animation: blink 1.6s ease-in-out infinite; }
-        .anim .area.tomorrow .ic { animation: breathe 2.6s ease-in-out infinite; }
+        .area.today .badge { background: #fff; color: var(--c); box-shadow: 0 0 0 0 rgba(255,255,255,0.7); }
+        .area.tomorrow .badge { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.85); }
 
-        @keyframes sheen { 0%, 65% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
-        @keyframes wiggle {
-          0%, 70%, 100% { transform: rotate(0) scale(1); }
-          75% { transform: rotate(-14deg) scale(1.1); } 80% { transform: rotate(12deg) scale(1.1); }
-          85% { transform: rotate(-8deg) scale(1.05); } 90% { transform: rotate(5deg) scale(1); }
+        /* Symbol-Animationen je Tonne */
+        .anim .ic ha-icon { display: inline-flex; transform-origin: 50% 70%; }
+        .anim .a-spin ha-icon  { animation: spin 14s linear infinite; transform-origin: 50% 50%; }
+        .anim .a-sway ha-icon  { animation: sway 4s ease-in-out var(--d) infinite; transform-origin: 50% 100%; }
+        .anim .a-shake ha-icon { animation: shake 6s ease-in-out var(--d) infinite; }
+        .anim .a-bob ha-icon   { animation: bob 3.5s ease-in-out var(--d) infinite; }
+        .anim .a-pulse ha-icon { animation: pulse 2.5s ease-in-out var(--d) infinite; }
+        /* heute/morgen: Symbol deutlich lebhafter */
+        .anim .area.today .a-spin ha-icon  { animation-duration: 3s; }
+        .anim .area.today .a-sway ha-icon  { animation-duration: 1.4s; }
+        .anim .area.today .a-shake ha-icon { animation-duration: 1.8s; }
+        .anim .area.today .a-bob ha-icon   { animation-duration: 1.1s; }
+        .anim .area.tomorrow .a-spin ha-icon  { animation-duration: 6s; }
+        .anim .area.tomorrow .a-sway ha-icon  { animation-duration: 2.4s; }
+        .anim .area.tomorrow .a-shake ha-icon { animation-duration: 3.5s; }
+        .anim .area.tomorrow .a-bob ha-icon   { animation-duration: 2s; }
+        .anim .area.today .ic { animation: ring 2s ease-out infinite; }
+        .anim .area.today .badge { animation: badge 1.6s ease-in-out infinite; }
+        .anim .area.tomorrow .badge { animation: soft 2.6s ease-in-out infinite; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes sway { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+        @keyframes shake {
+          0%, 78%, 100% { transform: rotate(0); }
+          82% { transform: rotate(-14deg); } 86% { transform: rotate(12deg); }
+          90% { transform: rotate(-8deg); } 94% { transform: rotate(4deg); }
         }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
-        @keyframes breathe {
-          0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 50%, transparent); }
-          50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 0%, transparent); }
+        @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+        @keyframes ring {
+          0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.65); }
+          100% { box-shadow: 0 0 0 10px rgba(255,255,255,0); }
         }
+        @keyframes badge {
+          0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,0.7); }
+          50% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(255,255,255,0); }
+        }
+        @keyframes soft { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
         @media (prefers-reduced-motion: reduce) {
-          .anim .area, .anim .area *, .anim .area::before { animation: none !important; }
+          .anim .area, .anim .area * { animation: none !important; }
         }
         .empty { color: var(--secondary-text-color); padding: 16px; }
       </style>
