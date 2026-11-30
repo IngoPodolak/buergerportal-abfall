@@ -142,7 +142,7 @@ class BuergerportalAbfallCard extends HTMLElement {
           overflow: hidden;
           border: none;
           border-radius: var(--bubble-border-radius, 28px);
-          background: rgba(22, 24, 28, 0.05);
+          background: linear-gradient(160deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.045) 100%);
           -webkit-backdrop-filter: blur(22px);
           backdrop-filter: blur(22px);
           box-shadow: none;
@@ -169,6 +169,7 @@ class BuergerportalAbfallCard extends HTMLElement {
         .area:nth-child(odd)  { border-right: 1px solid rgba(255,255,255,0.07); }
         .area:nth-child(-n+2) { border-bottom: 1px solid rgba(255,255,255,0.07); }
         .area:hover { background: rgba(255,255,255,0.04); }
+        .area > * { flex-shrink: 0; }
         .row { display: flex; align-items: center; gap: 9px; min-width: 0; }
         .ic {
           width: 28px; height: 28px; min-width: 28px;
@@ -184,8 +185,8 @@ class BuergerportalAbfallCard extends HTMLElement {
         }
         .cnt { font-size: 14px; font-weight: 600; white-space: nowrap; }
         .cnt span { font-size: 11px; font-weight: 400; opacity: .55; }
-        .when { font-size: 13px; margin: 6px 0 0 37px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .date { font-size: 12px; margin: 1px 0 0 37px; opacity: .5; white-space: nowrap; }
+        .when { font-size: 13px; line-height: 17px; margin: 5px 0 0 37px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .date { font-size: 12px; line-height: 15px; margin: 1px 0 0 37px; opacity: .5; white-space: nowrap; }
         .track {
           position: absolute; left: 16px; right: 16px; bottom: 7px;
           height: 3px; border-radius: 2px;
