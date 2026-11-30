@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Citizen portal waste",
+        "description": "Log in like on the citizen portal: object number and password (last page of your fee notice).",
+        "data": {
+          "object_number": "Object number",
+          "password": "Password",
+          "portal_url": "Portal address"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate",
+        "description": "Login failed. Please enter the password again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Wrong object number or password.",
+      "cannot_connect": "Portal not reachable."
+    },
+    "abort": {
+      "already_configured": "Already configured.",
+      "reauth_successful": "Re-authentication successful."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "emptyings_year": {
+        "name": "Emptyings this year"
+      },
+      "inclusive_year": {
+        "name": "Included emptyings this year"
+      },
+      "remaining_free": {
+        "name": "Remaining free emptyings"
+      },
+      "extra_paid": {
+        "name": "Paid extra emptyings"
+      },
+      "last_emptying": {
+        "name": "Last emptying"
+      }
+    },
+    "calendar": {
+      "pickups": {
+        "name": "Collection schedule"
+      }
+    }
+  }
+}

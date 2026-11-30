@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bürgerportal Abfall",
+        "description": "Anmeldung wie im Bürgerportal: Objekt-Nummer und Passwort (steht auf der letzten Seite des Gebührenbescheids).",
+        "data": {
+          "object_number": "Objekt-Nummer",
+          "password": "Passwort",
+          "portal_url": "Adresse des Bürgerportals"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut anmelden",
+        "description": "Die Anmeldung am Bürgerportal ist fehlgeschlagen. Bitte das Passwort neu eingeben.",
+        "data": {
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Objekt-Nummer oder Passwort falsch.",
+      "cannot_connect": "Bürgerportal nicht erreichbar."
+    },
+    "abort": {
+      "already_configured": "Diese Objekt-Nummer ist bereits eingerichtet.",
+      "reauth_successful": "Anmeldung erneuert."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "emptyings_year": {
+        "name": "Leerungen dieses Jahr"
+      },
+      "inclusive_year": {
+        "name": "Inklusive Leerungen dieses Jahr"
+      },
+      "remaining_free": {
+        "name": "Verbleibende kostenlose Leerungen"
+      },
+      "extra_paid": {
+        "name": "Kostenpflichtige Zusatzleerungen"
+      },
+      "last_emptying": {
+        "name": "Letzte Leerung"
+      }
+    },
+    "calendar": {
+      "pickups": {
+        "name": "Abfuhrkalender"
+      }
+    }
+  }
+}
