@@ -57,8 +57,8 @@
   "options": {
     "step": {
       "init": {
-        "title": "Rename waste types",
-        "description": "Display name per waste type for calendar, devices and sensors. Leave empty to use the portal name."
+        "title": "Customize waste types",
+        "description": "Display name and color per waste type."
       }
     },
     "abort": {

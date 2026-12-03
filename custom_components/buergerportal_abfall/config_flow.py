@@ -14,7 +14,19 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import BuergerportalAuthError, BuergerportalClient, BuergerportalError
-from .const import CONF_NAMES, CONF_OBJECT_NUMBER, CONF_PORTAL_URL, DEFAULT_PORTAL_URL, DOMAIN
+from homeassistant.helpers.selector import ColorRGBSelector
+
+from .const import (
+    CONF_COLORS,
+    CONF_NAMES,
+    CONF_OBJECT_NUMBER,
+    CONF_PORTAL_URL,
+    DEFAULT_PORTAL_URL,
+    DOMAIN,
+    default_color,
+    hex_to_rgb,
+    rgb_to_hex,
+)
 
 
 class BuergerportalConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -103,26 +115,36 @@ class BuergerportalConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class BuergerportalOptionsFlow(OptionsFlow):
-    """Abfallarten umbenennen (z. B. „LVP“ → „Verpackung“)."""
+    """Abfallarten umbenennen und Farben festlegen (z. B. „LVP“ → „Verpackung“, gelb)."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        current: dict[str, str] = dict(self.config_entry.options.get(CONF_NAMES, {}))
+        names: dict[str, str] = dict(self.config_entry.options.get(CONF_NAMES, {}))
+        colors: dict[str, str] = dict(self.config_entry.options.get(CONF_COLORS, {}))
         coordinator = getattr(self.config_entry, "runtime_data", None)
         types = coordinator.waste_types() if coordinator else []
-        types = sorted(set(types) | set(current))
+        types = sorted(set(types) | set(names) | set(colors))
 
         if user_input is not None:
-            names = {
-                wt: user_input[wt].strip()
-                for wt in types
-                if wt in user_input and user_input[wt].strip() and user_input[wt].strip() != wt
-            }
-            return self.async_create_entry(data={**self.config_entry.options, CONF_NAMES: names})
+            new_names: dict[str, str] = {}
+            new_colors: dict[str, str] = {}
+            for wt in types:
+                name = str(user_input.get(wt, "")).strip()
+                if name and name != wt:
+                    new_names[wt] = name
+                rgb = user_input.get(f"{wt} – Farbe")
+                if rgb:
+                    hex_color = rgb_to_hex(rgb)
+                    if hex_color.lower() != default_color(wt).lower():
+                        new_colors[wt] = hex_color
+            return self.async_create_entry(
+                data={**self.config_entry.options, CONF_NAMES: new_names, CONF_COLORS: new_colors}
+            )
 
         if not types:
             return self.async_abort(reason="no_waste_types")
 
-        schema = vol.Schema(
-            {vol.Optional(wt, default=current.get(wt, wt)): str for wt in types}
-        )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        fields: dict = {}
+        for wt in types:
+            fields[vol.Optional(wt, default=names.get(wt, wt))] = str
+            fields[vol.Optional(f"{wt} – Farbe", default=hex_to_rgb(colors.get(wt) or default_color(wt)))] = ColorRGBSelector()
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))

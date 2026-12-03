@@ -57,8 +57,8 @@
   "options": {
     "step": {
       "init": {
-        "title": "Abfallarten umbenennen",
-        "description": "Anzeigename je Abfallart für Kalender, Geräte und Sensoren. Feld leer lassen = Originalname aus dem Portal."
+        "title": "Abfallarten anpassen",
+        "description": "Anzeigename und Farbe je Abfallart für Kalender, Geräte, Sensoren und die Abfall-Karte."
       }
     },
     "abort": {

@@ -12,13 +12,13 @@
  *   tap_action: "#Kalender"   # Pfad/Pop-up; sonst Details des Sensors
  *   animation: true           # dezente Animationen (Standard: an)
  */
-const CARD_VERSION = "0.6.2";
+const CARD_VERSION = "0.7.0";
 const CARD_TAG = "buergerportal-abfall-card";
 
 const TYPE_STYLES = [
   { match: ["rest"], color: "#8e959c", icon: "mdi:delete", order: 1, anim: "shake" },
   { match: ["papier", "pappe"], color: "#3d8bfd", icon: "mdi:newspaper-variant", order: 2, anim: "bob" },
-  { match: ["lvp", "verpack", "gelb", "wertstoff"], color: "#f5b700", icon: "mdi:recycle", order: 3, anim: "spin" },
+  { match: ["lvp", "verpack", "gelb", "wertstoff"], color: "#ffcc00", icon: "mdi:recycle", order: 3, anim: "spin" },
   { match: ["bio"], color: "#a1693d", icon: "mdi:flower", order: 4, anim: "sway" },
   { match: ["schadstoff"], color: "#e53935", icon: "mdi:biohazard", order: 5, anim: "pulse" },
 ];
@@ -85,7 +85,7 @@ class BuergerportalAbfallCard extends HTMLElement {
           attrs: a,
           name: e.name || a.anzeigename || a.abfallart || e.entity,
           icon: e.icon || base.icon,
-          color: e.color || base.color,
+          color: e.color || a.farbe || base.color,
           order: e.order !== undefined ? e.order : base.order,
           anim: e.animation || base.anim,
         };
@@ -207,7 +207,7 @@ class BuergerportalAbfallCard extends HTMLElement {
         /* Heute: voll in Tonnenfarbe */
         .area.today { background: var(--c); }
         /* Morgen: ebenfalls eingefärbt, etwas gedeckter */
-        .area.tomorrow { background: color-mix(in srgb, var(--c) 55%, rgba(30,32,36,0.9)); }
+        .area.tomorrow { background: color-mix(in srgb, var(--c) 78%, #1e2024); }
         .area.today .ic, .area.tomorrow .ic { background: rgba(255,255,255,0.95); }
         .area.today .ic ha-icon, .area.tomorrow .ic ha-icon { color: var(--c); }
         .area.today .date, .area.tomorrow .date { opacity: .85; }

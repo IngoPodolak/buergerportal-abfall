@@ -31,8 +31,8 @@ Leerungen. Ohne `entities` werden alle Sensoren „Nächste Abholung“ automati
 
 ## Abfallarten umbenennen
 *Einstellungen → Geräte & Dienste → Bürgerportal Abfall → Konfigurieren*: Für jede Abfallart lässt sich
-ein eigener Anzeigename vergeben (z. B. `Biomüll` → `Bio`, `LVP` → `Verpackung`). Er gilt für den
-Kalender, die Geräte und die Sensoren.
+ein eigener Anzeigename und eine Farbe vergeben (z. B. `Biomüll` → `Bio`, `LVP` → `Verpackung`). Beides gilt für den
+Kalender, die Geräte, die Sensoren und die Abfall-Karte.
 
 ## Installation
 1. Diesen Ordner als GitHub-Repo anlegen und in Home Assistant als benutzerdefiniertes Repository hinzufügen,

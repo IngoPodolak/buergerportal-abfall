@@ -244,6 +244,7 @@ class NextPickupSensor(CoordinatorEntity[BuergerportalCoordinator], SensorEntity
         attrs: dict[str, Any] = {
             "abfallart": self._waste_type,
             "anzeigename": self.coordinator.display_name(self._waste_type),
+            "farbe": self.coordinator.display_color(self._waste_type),
             "termine": [e.day.isoformat() for e in upcoming[:10]],
         }
         short_when = "kein Termin"

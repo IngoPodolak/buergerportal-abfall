@@ -10,7 +10,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import BuergerportalAuthError, BuergerportalClient, BuergerportalError, PortalData
-from .const import CONF_NAMES, DOMAIN, UPDATE_INTERVAL
+from .const import CONF_COLORS, CONF_NAMES, DOMAIN, UPDATE_INTERVAL, default_color
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,3 +52,10 @@ class BuergerportalCoordinator(DataUpdateCoordinator[PortalData]):
         types = {e.waste_type for e in self.data.pickups if e.waste_type}
         types |= {c.waste_type for c in self.data.containers.values() if c.waste_type}
         return sorted(types)
+
+    def display_color(self, waste_type: str | None) -> str:
+        """Farbe einer Abfallart (in den Optionen einstellbar)."""
+        colors: dict[str, str] = self.config_entry.options.get(CONF_COLORS, {})
+        if waste_type and colors.get(waste_type):
+            return colors[waste_type]
+        return default_color(waste_type)
