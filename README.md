@@ -62,3 +62,7 @@ Die Daten werden alle 6 Stunden abgefragt.
 Das Portal nutzt eine OData-v2-Schnittstelle unter `/api/`. Anmeldung: `IdZumLogin` → `PruefePasswort`
 (Passwort als MD5, wie im Portal), danach wird das Token im Header `API` mitgeschickt. Ausgewertet werden
 `Gefaesstarife`, `GefaesstarifBetraege` (InklusivLeerungen) und `LeerungenHistorie`.
+
+## Designs
+
+Die Karte folgt dem Stil-Umschalter (`hc-style-card`) und lässt sich im Editor einzeln einstellen: Dunkel, Hell, OLED, Smart Mirror, Frosted Glass, Frosted Hell, Liquid Glass, Window Glow (`design:`).
