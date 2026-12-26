@@ -12,7 +12,7 @@
  *   tap_action: "#Kalender"   # Pfad/Pop-up; sonst Details des Sensors
  *   animation: true           # dezente Animationen (Standard: an)
  */
-const CARD_VERSION = "0.8.0";
+const CARD_VERSION = "0.8.1";
 const CARD_TAG = "buergerportal-abfall-card";
 
 const TYPE_STYLES = [
@@ -223,11 +223,9 @@ class BuergerportalAbfallCard extends HTMLElement {
           overflow: hidden;
           border: none;
           border-radius: var(--bubble-border-radius, 28px);
-          background: linear-gradient(160deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.045) 100%);
-          -webkit-backdrop-filter: blur(22px);
-          backdrop-filter: blur(22px);
+          background: var(--bubble-button-main-background-color,var(--bubble-main-background-color,var(--background-color-2,var(--secondary-background-color,var(--card-background-color,#282828)))));
           box-shadow: none;
-          color: #fff;
+          color: var(--primary-text-color, #fff);
         }
         .grid {
           display: grid;
