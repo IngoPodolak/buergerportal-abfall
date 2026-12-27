@@ -12,7 +12,7 @@
  *   tap_action: "#Kalender"   # Pfad/Pop-up; sonst Details des Sensors
  *   animation: true           # dezente Animationen (Standard: an)
  */
-const CARD_VERSION = "0.8.4";
+const CARD_VERSION = "0.8.5";
 const CARD_TAG = "buergerportal-abfall-card";
 
 const TYPE_STYLES = [
@@ -179,7 +179,7 @@ class BuergerportalAbfallCard extends HTMLElement {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
       HA_DESIGN.attach(this, () => this._config?.design, { solid: "ha-card", box: "ha-card", ico: ".area:not(.today):not(.tomorrow) .ic",
-        extra: (s) => `.area:nth-child(odd){border-right-color:var(--divider-color)}.area:nth-child(-n+2){border-bottom-color:var(--divider-color)}.track{background:var(--divider-color)}.area.today,.area.tomorrow{color:#fff}` + (s === "mirror" ? ".area.today,.area.tomorrow{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px var(--c)}.area.today .ic,.area.tomorrow .ic{background:none}.area.today .fill,.area.tomorrow .fill{background:var(--c)}.area.today .badge,.area.tomorrow .badge{background:none;color:var(--c);border:1px solid var(--c)}" : "") });
+        extra: (s) => `.area:nth-child(odd){border-right-color:var(--divider-color)}.area:nth-child(-n+2){border-bottom-color:var(--divider-color)}.track{background:var(--divider-color)}.area.today,.area.tomorrow{color:#fff}` + (s === "mirror" ? ".area:nth-child(1){border-top-left-radius:var(--bubble-border-radius,28px)}.area:nth-child(2){border-top-right-radius:var(--bubble-border-radius,28px)}.area:nth-child(odd):nth-last-child(-n+2){border-bottom-left-radius:var(--bubble-border-radius,28px)}.area:nth-child(even):last-child{border-bottom-right-radius:var(--bubble-border-radius,28px)}.area.today,.area.tomorrow{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px var(--c)}.area.today .ic,.area.tomorrow .ic{background:none}.area.today .fill,.area.tomorrow .fill{background:var(--c)}.area.today .badge,.area.tomorrow .badge{background:none;color:var(--c);border:1px solid var(--c)}" : "") });
     }
     this._lastKey = null;
   }
