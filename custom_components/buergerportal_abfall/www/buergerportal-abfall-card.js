@@ -12,7 +12,7 @@
  *   tap_action: "#Kalender"   # Pfad/Pop-up; sonst Details des Sensors
  *   animation: true           # dezente Animationen (Standard: an)
  */
-const CARD_VERSION = "0.8.5";
+const CARD_VERSION = "0.8.6";
 const CARD_TAG = "buergerportal-abfall-card";
 
 const TYPE_STYLES = [
@@ -193,8 +193,12 @@ class BuergerportalAbfallCard extends HTMLElement {
   }
 
   set hass(hass) {
+    const old = this._hass, now = Date.now();
     this._hass = hass;
+    // Meldungen anderer Geräte gehen diese Karte nichts an. Neue Tonnen findet sie spätestens nach 30 Sekunden.
+    if (old && this._lastKey && this._ids?.length && now - this._at < 30000 && old.entities === hass.entities && this._ids.every((id) => old.states[id] === hass.states[id])) return;
     const items = this._items();
+    this._ids = items.map((i) => i.entity); this._at = now;
     const key = JSON.stringify(items.map((i) => [i.entity, i.state, i.attrs.datum, i.attrs.leerungen, i.attrs.tage]));
     if (key === this._lastKey) return;
     this._lastKey = key;
