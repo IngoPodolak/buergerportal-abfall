@@ -12,7 +12,7 @@
  *   tap_action: "#Kalender"   # Pfad/Pop-up; sonst Details des Sensors
  *   animation: true           # dezente Animationen (Standard: an)
  */
-const CARD_VERSION = "0.8.6";
+const CARD_VERSION = "0.8.7";
 const CARD_TAG = "buergerportal-abfall-card";
 
 const TYPE_STYLES = [
@@ -31,9 +31,10 @@ function styleFor(text) {
   return { color: "#78909c", icon: "mdi:trash-can-outline", order: 9, anim: "bob" };
 }
 
-// >>> ha-design v4: gemeinsame Designs für alle Karten. Gewählt wird zentral (Rondo oder Stil-Umschalter) oder je Karte mit „design“. Jede Karte bringt den Baustein selbst mit und funktioniert auch allein.
+// >>> ha-design v5: gemeinsame Designs für alle Karten. Gewählt wird zentral (Rondo oder Stil-Umschalter) oder je Karte mit „design“. Jede Karte bringt den Baustein selbst mit und funktioniert auch allein.
 const HA_DESIGN = (() => {
-  const W = globalThis; if (W.__haDesign?.v >= 4) return W.__haDesign;
+  // Karten mit älterem Baustein bekommen jede Wahl weitergereicht
+  const W = globalThis, prior = W.__haDesign; if (prior?.v >= 5) return prior;
   const LIST = ["none", "dark", "light", "oled", "mirror", "frosted", "frosted_light", "liquid", "glow"];
   const NAMES = {
     de: { none: "Standard", dark: "Dunkel", light: "Hell", oled: "OLED", mirror: "Smart Mirror", frosted: "Frosted Glass", frosted_light: "Frosted Hell", liquid: "Liquid Glass", glow: "Window Glow", auto: "Wie das Dashboard", label: "Design" },
@@ -46,8 +47,11 @@ const HA_DESIGN = (() => {
     oled: ["#000000", "transparent", "#f6f7f9", "#9a9da6", "transparent", "#000000"],
     mirror: ["#000000", "transparent", "#f6f7f9", "#9a9da6", "#1d1e22", "#000000"],
   };
+  const CHROMIUM = /Chrome\//.test(W.navigator?.userAgent || "");
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(","), glass = (s) => ["frosted", "frosted_light", "liquid", "glow"].includes(s), bright = (s) => s === "light" || s === "frosted_light";
   const norm = (d) => { const s = LIST.includes(d?.style) ? d.style : "none"; const a0 = d?.alpha ?? (d?.transparency != null ? Math.max(0.04, Math.min(0.95, (100 - d.transparency) / 100)) : 0.4); return { style: s, alpha: s === "glow" ? Math.max(0.3, a0) : s === "frosted_light" ? Math.max(0.5, a0) : a0, blur: d?.blur ?? 20 }; };
+  /** Milchglas ohne Dauerlast: Hinter allen Kacheln liegt ein einziges, vorab unscharf gerechnetes Hintergrundbild, ausgestanzt in ihrer Form. Beim Scrollen wandert nur die Schablone. Wo das nicht geht, gilt die echte Unschärfe. In Fenstern (off) ist der Grund schon matt. */
+  const FROST = { filter: (b) => `var(--ha-frost-f,blur(${b}px))`, off: "--ha-frost-f:none;--ha-ice:off" };
   /** Alle Variablen, die Home Assistant, Bubble Card und die eigenen Karten auswerten. */
   function vars(d) {
     const { style: s, alpha: a, blur: b } = norm(d); if (s === "none") return {};
@@ -56,7 +60,7 @@ const HA_DESIGN = (() => {
     const btn = glass(s) ? (L ? "rgba(255,255,255,.8)" : s === "frosted" ? "rgba(15,15,15,.2)" : s === "liquid" ? GLASS.btn : "rgba(255,255,255,.15)") : p[1], solid = glass(s) ? (L ? "#f7f9fc" : "#1c1e23") : p[0], edge = s === "frosted" || s === "frosted_light" ? "transparent" : glass(s) ? (s === "liquid" ? "rgba(255,255,255,.28)" : "rgba(255,255,255,.08)") : p[4];
     const v = {
       "--ha-design": s, "--ha-card-background": card, "--card-background-color": solid, "--ha-card-border-color": edge, "--ha-card-border-width": edge === "transparent" ? "0px" : "1px", "--ha-card-box-shadow": s === "light" ? "0 1px 5px rgba(30,40,60,.08)" : s === "liquid" ? "inset 1px 1px 1px rgba(255,255,255,.35),inset -1px -1px 1px rgba(255,255,255,.1)" : "none",
-      "--ha-card-backdrop-filter": s === "liquid" ? GLASS.blur(b) : s === "glow" ? `blur(${b}px) saturate(1.3)` : glass(s) ? `blur(${b}px)` : "none",
+      "--ha-card-backdrop-filter": s === "liquid" ? GLASS.blur(b) : s === "glow" ? `blur(${b}px) saturate(1.3)` : glass(s) ? FROST.filter(b) : "none",
       "--primary-text-color": ink, "--secondary-text-color": mut, "--rgb-primary-text-color": rgb(ink), "--secondary-background-color": glass(s) ? btn : s === "oled" ? "#1c1d21" : p[1] === "transparent" ? "#101114" : p[1], "--divider-color": L ? "rgba(20,30,50,.14)" : "rgba(255,255,255,.13)", "--ha-badge-background-color": card,
       "--bubble-main-background-color": card, "--bubble-button-main-background-color": card, "--bubble-secondary-background-color": btn, "--bubble-icon-background-color": btn, "--bubble-sub-button-background-color": btn, "--bubble-pop-up-main-background-color": glass(s) ? card : p[5], "--bubble-border": edge === "transparent" ? "none" : `1px solid ${edge}`, "color-scheme": L ? "light" : "dark",
     };
@@ -71,7 +75,7 @@ const HA_DESIGN = (() => {
   /** Was auf diesem Dashboard gerade gilt: Vorschau im Umschalter, sonst die gespeicherte Wahl. */
   let fb; const stored = (d = dash()) => (ud ? ud[d] ?? ud["*"] ?? null : undefined), now = () => norm(live[dash()] ?? stored() ?? fb);
   /** Vorgabe, solange der Benutzer noch nichts gewählt hat. */
-  const fallback = (x) => { if (JSON.stringify(x) !== JSON.stringify(fb)) { fb = x; ping(); } };
+  const fallback = (x) => { prior?.fallback?.(x); if (JSON.stringify(x) !== JSON.stringify(fb)) { fb = x; ping(); } };
   /** Zentrale Wahl speichern, für dieses oder für alle Dashboards. Hintergrundbilder bleiben je Dashboard erhalten. */
   const save = async (h, v, everywhere) => { const u = { ...((await h.callWS({ type: "frontend/get_user_data", key: "hc_glass" }))?.value || {}) }, d = dash(), k = { style: v.style, transparency: v.transparency, blur: v.blur, central: true, t: Date.now() }; u[d] = { ...u["*"], ...u[d], ...v, central: true, t: Date.now() }; if (everywhere) { for (const x of Object.keys(u)) u[x] = { ...u[x], ...k }; u["*"] = k; } await h.callWS({ type: "frontend/set_user_data", key: "hc_glass", value: u }); if (everywhere && h.user?.is_admin) h.callWS({ type: "frontend/set_system_data", key: "hc_glass", value: k }).catch(() => {}); ud = u; W.dispatchEvent(new Event("ha-design-store")); ping(); return u[d]; };
   /** Ansicht einfärben: gilt nach einer zentralen Wahl auch ohne Stil-Umschalter auf dem Dashboard, dann auch für fremde Karten. */
@@ -84,9 +88,58 @@ const HA_DESIGN = (() => {
     const c = chosen(); if (live[dash()] || !c) return; const n = norm(c), black = n.style === "oled" || n.style === "mirror", b = (black ? "#000000" : picture(c.background)) || bg(n.style), put = (e, k, v) => { e.style.setProperty(k, v, k === "--view-background" ? "important" : ""); drawn.push([e, k, e.style.getPropertyValue(k)]); };
     for (const e of find(document.querySelector("home-assistant")?.shadowRoot)) if (VIEW.test(e.tagName)) for (const [k, v] of Object.entries(vars(n))) put(e, k, v); else if (b) put(e, "--view-background", b);
   };
-  let pt; const repaint = () => { clearTimeout(pt); pt = setTimeout(() => { paint(); if (chosen()) pt = setTimeout(paint, 1200); }, 80); };
+  // ---------- Milchglas-Ebene ----------
+  const roots = new Set(), sels = new WeakMap(), eyed = new WeakSet(); let plate, native = [], cutKey = "", due = false, pro;
+  const see = (e) => { if (e && !eyed.has(e)) { eyed.add(e); (pro ??= new ResizeObserver(stamp)).observe(e); } };
+  const stamp = () => { if (!due && plate) { due = true; requestAnimationFrame(cut); } };
+  /** Glasflächen (sel) einer Karte anmelden. */
+  const pane = (root, sel) => { if (!W.document || !root || !sel || sels.has(root)) return; sels.set(root, sel); roots.add(new WeakRef(root)); if (plate) { see(root.host); requestAnimationFrame(stamp); } };
+  /** Schablone aus den Umrissen aller sichtbaren Glasflächen. */
+  const cut = () => {
+    due = false; if (!plate?.isConnected) return; const o = plate.getBoundingClientRect(), L = []; let d = "";
+    for (const w of roots) { const r = w.deref(); if (!r) { roots.delete(w); continue; } if (r.host.isConnected) { see(r.host); L.push(...r.querySelectorAll(sels.get(r))); } }
+    for (const e of [...L, ...native]) {
+      if (!e.isConnected) continue; const c = getComputedStyle(e); if (c.getPropertyValue("--ha-ice").trim() !== "on" || (/^rgba\(.*, 0\)$/.test(c.backgroundColor) && c.backgroundImage === "none") || c.visibility === "hidden" || c.opacity === "0") continue; see(e);
+      const b = e.getBoundingClientRect(), w = b.width, h = b.height; if (w < 1 || h < 1) continue; const x = b.x - o.x, y = b.y - o.y, f = (v) => Math.max(0, Math.min(parseFloat(v) || 0, w / 2, h / 2)), n = (v) => +v.toFixed(1), [p, q, r, s] = [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].map(f), k = (v, X, Y) => (v ? `a${n(v)} ${n(v)} 0 0 1 ${n(X)} ${n(Y)}` : "");
+      d += `M${n(x + p)} ${n(y)}h${n(w - p - q)}${k(q, q, q)}v${n(h - q - r)}${k(r, -r, r)}h${n(-(w - r - s))}${k(s, -s, -s)}v${n(-(h - s - p))}${k(p, p, -p)}z`;
+    }
+    if (d !== cutKey) { cutKey = d; plate.style.clipPath = d ? `path("${d}")` : "inset(50%)"; }
+  };
+  // Verschiebt sich etwas in einer Karte mit eigenem Rollbereich, zieht die Schablone nach
+  W.document?.addEventListener("scroll", (e) => { if (e.target !== document) stamp(); }, { capture: true, passive: true });
+  let ice = [], iceKey = "", iceUrl, iceT = []; const icy = (els) => { for (const e of ice) if (!els?.includes(e)) for (const k of ["--ha-frost-f", "--ha-ice"]) e.style.removeProperty(k); ice = els || []; for (const e of ice) if (e.style.getPropertyValue("--ha-ice") !== "on") { e.style.setProperty("--ha-ice", "on"); e.style.setProperty("--ha-frost-f", "none"); } if (!els) { plate?.remove(); plate = undefined; } };
+  /** Ebene in die Ansicht legen, direkt über den Hintergrund. */
+  const lay = (els, url) => {
+    if (!url) { plate?.remove(); plate = undefined; return icy(els); } const v = els.at(-1); if (!v?.shadowRoot) return icy();
+    if (!plate) { plate = document.createElement("div"); plate.setAttribute("aria-hidden", "true"); plate.style.cssText = "position:absolute;z-index:-1;inset:0;pointer-events:none;clip-path:inset(50%)"; cutKey = ""; const i = document.createElement("img"); i.alt = ""; i.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;max-width:none;will-change:transform"; plate.append(i); }
+    if (plate.firstChild.src !== url) plate.firstChild.src = url; if (plate.parentNode !== v.shadowRoot) v.shadowRoot.append(plate);
+    native = []; const go = (r, k) => { if (k < 14) for (const e of r.querySelectorAll("*")) { const t = e.localName; if (t === "ha-card") native.push(e); else if (t === "hui-card" || t === "hui-section" || t === "hui-grid-section") see(e); if (e.shadowRoot && !sels.has(e.shadowRoot)) go(e.shadowRoot, k + 1); } }; go(v.shadowRoot, 0); see(v); icy(els); cut();
+  };
+  const chill = async (src, blur, w, h) => {
+    const im = new Image(); im.src = src; await im.decode(); const s = Math.min(1, Math.max(0.2, 4 / blur)), p = Math.ceil(blur * 3), k = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k, x = (w - dw) / 2, y = (h - dh) / 2;
+    const C = (a, b) => { const c = document.createElement("canvas"); c.width = Math.ceil(a * s); c.height = Math.ceil(b * s); return [c, c.getContext("2d")]; }, [a, A] = C(w + 2 * p, h + 2 * p), [o, O] = C(w, h); A.imageSmoothingQuality = "high"; A.scale(s, s);
+    A.drawImage(im, x, y, dw + 2 * p, dh + 2 * p); A.drawImage(im, x + p, y + p, dw, dh); O.filter = `blur(${blur * s}px)`; O.drawImage(a, -p * s, -p * s); return new Promise((r, n) => o.toBlob((q) => (q ? r(URL.createObjectURL(q)) : n()), "image/webp", 0.95));
+  };
+  const views = () => find(document.querySelector("home-assistant")?.shadowRoot);
+  const frost = async () => {
+    if (!W.document?.querySelector || !CHROMIUM) return; const n = now(), all = views(), els = all.filter((e) => VIEW.test(e.tagName)), back = all.filter((e) => e.tagName === "HUI-VIEW-BACKGROUND").pop(); if (back) watch(back);
+    let off; try { off = W.localStorage.getItem("ha-frost") === "off"; } catch (e) { /* gesperrt */ } if (!n.style.startsWith("frosted") || !els.length || !back || off) { iceKey = ""; return icy(); }
+    const c = getComputedStyle(back), d = document.documentElement, w = d.clientWidth, h = d.clientHeight, i = c.backgroundImage, src = /^url\("([^"]+)"\)$/.exec(i)?.[1], key = [i, c.backgroundSize, c.opacity, c.display, n.blur, w, h].join("|"); if (key === iceKey) return iceUrl !== undefined ? lay(els, iceUrl) : icy();
+    // Farbe oder Verlauf sehen unscharf genauso aus wie scharf, dort genügt es, die Unschärfe wegzulassen
+    const r = back.getBoundingClientRect(), whole = c.backgroundAttachment === "fixed" || (c.position === "fixed" && r.width >= w - 1 && r.height >= h - 1); let url; iceKey = key;
+    if (c.display === "none" || c.opacity !== "1") url = undefined; else if (!i.includes("url(")) url = "";
+    else if (whole && src && c.backgroundSize === "cover" && c.backgroundPosition === "50% 50%") { try { url = await chill(src, n.blur, w, h); if (iceKey !== key) return URL.revokeObjectURL(url); } catch (e) { /* fremder Server oder Bild fehlt: echte Unschärfe */ } }
+    const old = iceUrl; iceUrl = url; const v = views().filter((e) => VIEW.test(e.tagName)); if (url === undefined) icy(); else lay(v, url); if (old) setTimeout(() => URL.revokeObjectURL(old), 3000);
+  };
+  // Wechselt das Bild, zieht das Glas sofort nach
+  let eye, seen0; const watch = (e) => { if (e === seen0) return; seen0 = e; eye?.disconnect(); eye = new MutationObserver(() => { clearTimeout(iceT[1]); iceT[1] = setTimeout(frost, 30); }); eye.observe(e, { attributes: true }); };
+  const freeze = () => { iceT.forEach(clearTimeout); iceT = [0, 120, 500, 1500, 4000, 9000].map((t) => setTimeout(frost, t)); };
+  W.addEventListener?.("resize", () => { clearTimeout(iceT[0]); iceT[0] = setTimeout(frost, 250); });
+  // Nach dem Bearbeiten baut Home Assistant die Ansicht neu auf
+  if (W.document) setInterval(() => { if (!document.hidden) frost(); }, 20000);
+  let pt; const repaint = () => { freeze(); clearTimeout(pt); pt = setTimeout(() => { paint(); if (chosen()) pt = setTimeout(paint, 1200); }, 80); };
   const all = new Set(), ping = () => { repaint(); W.dispatchEvent?.(new Event("ha-design")); for (const r of all) { const f = r.deref(); f ? f._haDesign?.() : all.delete(r); } };
-  const set = (d, x) => { const o = JSON.stringify(live[d]); if (x) live[d] = x; else delete live[d]; if (!o !== !x) paint(); if (o !== JSON.stringify(live[d])) ping(); };
+  const set = (d, x) => { prior?.set?.(d, x); const o = JSON.stringify(live[d]); if (x) live[d] = x; else delete live[d]; if (!o !== !x) paint(); if (o !== JSON.stringify(live[d])) ping(); };
   /** Fenster von Home Assistant: die Seite selbst oder, bei Apps in der Seitenleiste, die Seite darüber. */
   const host = () => { for (const w of [W, W.parent, W.top]) try { if (w?.document?.querySelector("home-assistant")) return w; } catch (e) { /* fremde Adresse */ } return null; };
   /** Zuletzt zentral getroffene Wahl, für Apps ohne eigenes Dashboard. */
@@ -111,14 +164,14 @@ const HA_DESIGN = (() => {
     if (s === "mirror" && o.box) r += `${o.box}{border:0!important;box-shadow:inset 0 0 0 1px ${P[s][4]}!important}`;
     // Fenster wie in Rondo: Glas scheint durch, OLED und Spiegel sind reines Schwarz
     const pane = s === "frosted" ? [`rgba(22,24,28,${a})`, `blur(${n.blur}px)`, "none"] : s === "frosted_light" ? [`rgba(255,255,255,${Math.max(0.45, a)})`, `blur(${n.blur}px)`, "none"] : s === "liquid" ? [`linear-gradient(135deg,rgba(255,255,255,.1),transparent 45%),rgba(16,18,24,.55)`, "blur(30px) saturate(1.6)", GLASS.rim] : G ? [`${sheen},rgba(14,16,22,.74)`, "blur(34px) saturate(1.4)", rim] : s === "dark" || s === "light" ? [`${sheen},${L ? "#f1f3f6" : "#0f1013"}`, "none", `${rim},0 20px 60px rgba(0,0,0,.5)`] : ["#000", "none", "none"];
-    r += `dialog{background:${pane[0]}${imp};-webkit-backdrop-filter:${pane[1]};backdrop-filter:${pane[1]};box-shadow:${pane[2]}}`; if (s.startsWith("frosted")) r += `dialog::backdrop{background:rgba(0,0,0,.2)${imp}}`;
+    r += `dialog{${FROST.off};background:${pane[0]}${imp};-webkit-backdrop-filter:${pane[1]};backdrop-filter:${pane[1]};box-shadow:${pane[2]}}`; if (s.startsWith("frosted")) r += `dialog::backdrop{background:rgba(0,0,0,.2)${imp}}`;
     // OLED: flach und rahmenlos. Nur was eingeschaltet ist, bekommt eine Fläche.
     if (s === "oled") { if (o.box) r += `${o.box}{background:none!important;box-shadow:none!important;border:0!important}`; if (o.btn) r += `${o.btn}{background:none!important;box-shadow:none!important}`; }
     if (s === "mirror") { const c = o.color || "currentColor"; if (o.box) r += `${o.box}{background:none!important}`; if (o.ico) r += `${o.ico}{background:none!important}`; if (o.btn) r += `${o.btn}{background:none!important;box-shadow:inset 0 0 0 1px #34363c!important}`; if (o.on) r += `${o.on}{background:none!important;color:${c}!important;box-shadow:inset 0 0 0 1.5px ${c}!important}`; if (o.fill) r += `${o.fill}{background:linear-gradient(90deg,transparent,color-mix(in srgb,${o.fillColor || c} 26%,transparent))!important;box-shadow:inset 0 -2px 0 ${o.fillColor || c}!important}`; }
     return r + (o.extra?.(s, n) || "");
   }
   // Lichtbrechung am Rand: Verschiebungskarte passend zur Größe der Fläche. Das kann nur Chromium, sonst bleibt klares Glas ohne Verzerrung.
-  const CHROMIUM = /Chrome\//.test(W.navigator?.userAgent || ""), maps = new Map();
+  const maps = new Map();
   function bend(w, h, r) {
     const key = `${w}x${h}x${r}`; if (maps.has(key)) return maps.get(key); if (maps.size > 80) maps.delete(maps.keys().next().value);
     const box = `x="0" y="0" height="${h}" width="${w}"`, e = 4, k = 100, c = 3, svg = (x) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg height="${h}" width="${w}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${x}</svg>`), p = (n) => [Math.ceil((r / n) * 15), Math.floor(100 - (r / n) * 15)], [y1, y2] = p(h), [x1, x2] = p(w);
@@ -151,14 +204,14 @@ const HA_DESIGN = (() => {
   }
   /** Karte anschließen: el braucht einen Shadow Root. get liefert die eigene Wahl der Karte oder „auto“. */
   function attach(el, get, o = {}) {
-    const root = o.root || el.shadowRoot, sh = root && new CSSStyleSheet(); let last, keys = [], cur; if (root) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sh]; const bent = lens(root, o.box, () => cur === "liquid");
+    const root = o.root || el.shadowRoot, sh = root && new CSSStyleSheet(); let last, keys = [], cur; if (root) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sh]; const bent = lens(root, o.box, () => cur === "liquid"); pane(root, o.box);
     const f = () => { const own = get?.(), n = own && own !== "auto" && LIST.includes(own) ? { ...now(), style: own } : now(), k = JSON.stringify(n); if (k === last) return; last = k; cur = n.style; bent(); if (sh) sh.replaceSync(css(n, o)); else { for (const x of keys) el.style.removeProperty(x); const V = vars(n); keys = Object.keys(V); for (const x of keys) el.style.setProperty(x, V[x]); } el.dataset.design = n.style; o.changed?.(n.style); }, sc = el.setConfig;
     // Attribute darf ein Element erst nach dem Erzeugen bekommen. Eine Änderung im Karten-Editor wirkt sofort.
     if (sc) el.setConfig = function (c) { const x = sc.call(this, c); queueMicrotask(f); return x; };
     el._haDesign = f; all.add(new WeakRef(el)); queueMicrotask(f); return f;
   }
   const lang = (l) => (String(l || W.document?.documentElement.lang || "de").startsWith("de") ? "de" : "en"), options = (l) => ["auto", ...LIST.slice(1)].map((value) => ({ value, label: NAMES[lang(l)][value] })), field = (l) => ({ name: "design", selector: { select: { mode: "dropdown", options: options(l) } } });
-  return (W.__haDesign = { v: 4, LIST, NAMES, vars, bg, css, now, set, stored, save, fallback, attach, options, field, glass, bright, norm, lens, GLASS, latest, host, background: picture });
+  return (W.__haDesign = { v: 5, FROST, pane, LIST, NAMES, vars, bg, css, now, set, stored, save, fallback, attach, options, field, glass, bright, norm, lens, GLASS, latest, host, background: picture });
 })();
 // <<< ha-design
 
